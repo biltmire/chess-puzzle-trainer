@@ -14,6 +14,7 @@ Short puzzle sessions built on the Woodpecker method, your missed puzzles, and t
 - **Mistakes** return after 1, 3, 7, 16 and 35 days. Another miss starts the schedule again. A hint counts as a miss.
 - **Rating** moves on the first attempt at a puzzle only. Levels follow your best rating, so they never drop.
 - **Weak themes** compare your results with what your rating predicts for each puzzle, and add the mistakes from your games.
+- **Radar** (Progress page) groups the themes into 8 areas. The dashed ring is what your rating predicts, so a dent inward is an area to work on.
 
 ## Finding mistakes in your games
 

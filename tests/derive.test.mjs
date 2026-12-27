@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { deriveRating, deriveReviews, deriveSet, cycleOrder, dayStreak, levelFor, MAX_CYCLES } from '../lib/derive.js';
-import { nextItem, themeStats, weakThemes, NEW_MISTAKES_PER_DAY } from '../lib/picks.js';
+import { nextItem, areaStats, AREAS, THEMES, themeStats, weakThemes, NEW_MISTAKES_PER_DAY } from '../lib/picks.js';
 
 const DAY = 86400000, T = new Date(2026, 5, 10, 12).getTime();
 let n = 0;
@@ -88,4 +88,15 @@ test('weak themes are the ones below expectation', () => {
   const log = [];
   for (let i = 0; i < 10; i++) log.push(at(`f${i}`, T + i, false, { rating: 1200, themes: ['fork'] }), at(`p${i}`, T + i, true, { rating: 1200, themes: ['pin'] }));
   assert.deepEqual(weakThemes(themeStats(log, 1200)).map(t => t.theme), ['fork']);
+});
+test('radar areas dip where results trail the rating, counting a puzzle once', () => {
+  const log = [];
+  for (let i = 0; i < 10; i++) log.push(at(`f${i}`, T + i, false, { rating: 1200, themes: ['fork', 'doubleCheck'] }), at(`p${i}`, T + i, true, { rating: 1200, themes: ['pin'] }));
+  const areas = Object.fromEntries(areaStats(log, 1200, [], [{ theme: 'fork', label: 'Forks' }]).map(a => [a.key, a]));
+  assert.equal(areas.double.n, 10); assert.ok(areas.double.score < 50); assert.ok(areas.lines.score > 50);
+  assert.equal(areas.endgames.score, null); assert.deepEqual(areas.double.working, ['Forks']);
+});
+test('every drilled theme belongs to exactly one radar area', () => {
+  const placed = Object.values(AREAS).flatMap(a => a.themes);
+  assert.deepEqual([...placed].sort(), Object.keys(THEMES).filter(t => t !== 'opening' && t !== 'middlegame').sort());
 });

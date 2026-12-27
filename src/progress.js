@@ -1,5 +1,6 @@
 import { model } from './model.js';
 import { dayKey } from '../lib/derive.js';
+import { areaStats } from '../lib/picks.js';
 import { $, esc, duration, plural } from './util.js';
 
 export function renderProgress() {
@@ -8,15 +9,18 @@ export function renderProgress() {
   // One point per day, at that day's final rating.
   const points = [...new Map(m.rating.history.map(h => [dayKey(h.ts), h])).values()].slice(-120);
   const shown = m.themes.filter(t => t.n || t.gameMistakes), longest = Math.max(1, ...(m.setState?.cycles.map(c => c.ms) || []));
+  const areas = areaStats(m.attempts, m.rating.rating, m.mistakes, m.weak);
   $('progressView').innerHTML = `
     <h1 class="big">Progress</h1>
     <div class="panel"><p>${week.length ? `${plural(week.length, 'puzzle')} in the last 7 days, ${Math.round(right / week.length * 100)}% right first time.` : 'No puzzles in the last 7 days.'}</p></div>
+    <div class="panel"><h2>Where you need work</h2>${areas.some(a => a.score !== null) ? '<div class="chart radar" id="radar"></div>' : '<p class="muted">Solve a few puzzles or sync your games to see your shape.</p>'}</div>
     <div class="panel"><h2>Puzzle rating</h2>${points.length > 1 ? '<div class="chart" id="ratingChart"></div>' : '<p class="muted">Your rating line starts after two days of puzzles.</p>'}</div>
     ${m.setState ? `<div class="panel"><h2>Time per Woodpecker cycle</h2><div class="bars">${m.setState.cycles.map(c => `<div><span>Cycle ${c.cycle}</span><b style="width:${c.ms / longest * 100}%"></b><span>${duration(c.ms)}</span></div>`).join('')}</div>
       <p class="muted small">${m.setState.cycles.map(c => `Cycle ${c.cycle}: ${c.correct} of ${c.done} right${c.complete ? '' : ' so far'}`).join('. ')}.${m.setState.current.targetMs ? ` This cycle's target is ${duration(m.setState.current.targetMs)}.` : ''}</p></div>` : ''}
     <div class="panel"><h2>Themes, weakest first</h2>${shown.length ? `<table><thead><tr><th>Theme</th><th>Right</th><th>Seen</th><th>Avg time</th><th>In games</th></tr></thead><tbody>
       ${shown.map(t => `<tr><td>${esc(t.label)}</td><td>${t.accuracy === null ? 'n/a' : `${t.accuracy}%`}</td><td>${t.n}</td><td>${t.avgMs === null ? 'n/a' : duration(t.avgMs)}</td><td>${t.gameMistakes}</td></tr>`).join('')}</tbody></table>
       <p class="muted small">Ranked by results against the puzzles' difficulty, first attempts only, plus mistakes in your games.</p>` : '<p class="muted">Solve a few puzzles to see your themes.</p>'}</div>`;
+  if ($('radar')) drawRadar($('radar'), areas);
   if (points.length > 1) drawRating($('ratingChart'), points);
 }
 function drawRating(host, points) {
@@ -39,4 +43,38 @@ function drawRating(host, points) {
     at(p); tip.textContent = `${date(p.ts)}: ${p.rating}`; tip.style.left = `${Math.min(86, Math.max(14, x(p) / W * 100))}%`; tip.classList.remove('hidden');
   });
   svg.addEventListener('pointerleave', () => { at(last); tip.classList.add('hidden'); });
+}
+function drawRadar(host, areas) {
+  const W = 360, H = 300, CX = W / 2, CY = H / 2, R = 98;
+  const at = (i, value) => { const a = i / areas.length * 2 * Math.PI - Math.PI / 2; return [CX + Math.cos(a) * R * value / 100, CY + Math.sin(a) * R * value / 100]; };
+  const ring = value => areas.map((_, i) => at(i, value).join()).join(' ');
+  const value = a => a.score ?? 50; // no data yet sits on the expected ring, drawn hollow
+  const known = areas.filter(a => a.score !== null), working = areas.filter(a => a.working.length);
+  const weakest = working.length ? working : known;
+  const start = areas.indexOf(weakest.reduce((a, b) => value(b) < value(a) ? b : a));
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Skill areas compared with your rating">
+    ${[25, 75, 100].map(v => `<polygon points="${ring(v)}" fill="none" stroke="#4b4843"/>`).join('')}
+    ${areas.map((_, i) => { const [x, y] = at(i, 100); return `<line x1="${CX}" y1="${CY}" x2="${x}" y2="${y}" stroke="#4b4843"/>`; }).join('')}
+    <polygon points="${areas.map((a, i) => at(i, value(a)).join()).join(' ')}" fill="#81b64c" fill-opacity=".28" stroke="#81b64c" stroke-width="2" stroke-linejoin="round"/>
+    <polygon points="${ring(50)}" fill="none" stroke="#f4f2ee" stroke-width="1.5" stroke-dasharray="4 4"/>
+    ${areas.map((a, i) => { const [x, y] = at(i, value(a)), [lx, ly] = at(i, 116), side = Math.abs(lx - CX) < 5 ? 'middle' : lx > CX ? 'start' : 'end';
+      return `<g class="axis${a.working.length ? ' working' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(summary(a))}">
+        <circle cx="${x}" cy="${y}" r="16" fill="transparent"/><rect x="${side === 'middle' ? lx - 50 : side === 'start' ? lx - 4 : lx - 92}" y="${ly - 20}" width="${side === 'middle' ? 100 : 96}" height="40" fill="transparent"/>
+        <circle class="dot" cx="${x}" cy="${y}" r="4.5" fill="${a.score === null ? '#312e2b' : '#81b64c'}" stroke="${a.score === null ? '#b5b0a8' : '#312e2b'}" stroke-width="2"/>
+        <text x="${lx}" y="${ly + (a.working.length ? -2 : 4)}" text-anchor="${side}">${esc(a.label)}</text>${a.working.length ? `<text class="tag" x="${lx}" y="${ly + 12}" text-anchor="${side}">working on</text>` : ''}</g>`; }).join('')}
+    </svg><p id="radarDetail" role="status"></p>
+    <p class="muted small">The dashed ring is what your rating predicts. Inside it needs work; outside it is a strength. A hollow dot has no results yet. Tap an area for details.</p>`;
+  const select = i => {
+    host.querySelectorAll('.axis').forEach((g, k) => g.classList.toggle('selected', k === i));
+    host.querySelector('#radarDetail').textContent = summary(areas[i]);
+  };
+  host.querySelectorAll('.axis').forEach((g, i) => {
+    g.addEventListener('click', () => select(i)); g.addEventListener('pointerenter', () => select(i)); g.addEventListener('focus', () => select(i));
+  });
+  select(start);
+}
+function summary(a) {
+  if (a.score === null) return `${a.label}: nothing seen yet.`;
+  const verdict = a.score < 47 ? 'below what your rating predicts' : a.score > 53 ? 'above what your rating predicts' : 'about what your rating predicts';
+  return `${a.label}: ${verdict}. ${a.n ? `${a.accuracy}% right over ${plural(a.n, 'puzzle')}` : 'No puzzles yet'}, ${plural(a.gameMistakes, 'mistake')} in your games.${a.working.length ? ` Working on ${a.working.join(', ').toLowerCase()}.` : ''}`;
 }
