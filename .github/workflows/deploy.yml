@@ -15,6 +15,7 @@ jobs:
     env:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      HAS_TOKEN: ${{ secrets.VERCEL_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -28,7 +29,12 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Explain a skipped deploy
+        if: env.HAS_TOKEN != 'true'
+        run: echo "::warning::Not deployed. Add the VERCEL_TOKEN repository secret to deploy from here."
+
       - name: Deploy to production
+        if: env.HAS_TOKEN == 'true'
         run: npx --yes vercel@59 deploy --prod --yes --token="$VERCEL_TOKEN"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
