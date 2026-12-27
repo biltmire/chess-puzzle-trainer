@@ -36,7 +36,7 @@ form { display:grid; gap:14px; }
 .train-head { display:flex; justify-content:space-between; gap:12px; min-height:46px; } .task { font-weight:800; font-size:1.1rem; } .train-stats { text-align:right; display:grid; }
 #trainRating { font-size:1.2rem; font-variant-numeric:tabular-nums; }
 #trainView .meter { height:4px; }
-#boardWrap { position:relative; overflow:hidden; width:min(calc(100% + 32px),calc(100dvh - 330px)); min-width:280px; aspect-ratio:1; margin:0 -16px; justify-self:center; touch-action:none; }
+#boardWrap { position:relative; overflow:hidden; width:min(calc(100% + 32px),calc(100dvh - 370px)); min-width:280px; aspect-ratio:1; margin:0 -16px; justify-self:center; touch-action:none; }
 #board { width:100%; height:100%; }
 cg-board { background:conic-gradient(#739552 25%,#ebecd0 0 50%,#739552 0 75%,#ebecd0 0) 0 0/25% 25%; border-radius:0; }
 cg-board square.last-move { background:rgba(255,235,59,.5); } cg-board square.selected { background:rgba(255,235,59,.6); }
