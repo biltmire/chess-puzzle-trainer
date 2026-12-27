@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Woodpecker Chess Puzzles</title>
+  <meta name="description" content="Chess puzzles that repeat until you know them, built around your own mistakes." />
+  <meta name="theme-color" content="#262421" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="icon" href="/icon-192.png" /><link rel="apple-touch-icon" href="/icon-192.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="celebration" aria-hidden="true"></div>
+  <header class="topbar">
+    <button id="homeBtn" class="brand">Woodpecker</button>
+    <div class="top-right"><span id="syncStatus" class="muted small" role="status"></span><button id="accountBtn" class="quiet">Sign in</button></div>
+  </header>
+
+  <main>
+    <section id="homeView" class="view"></section>
+
+    <section id="trainView" class="view hidden">
+      <div class="train-head">
+        <div><p id="trainSource" class="eyebrow"></p><p id="trainTask" class="task"></p></div>
+        <div class="train-stats"><strong id="trainRating"></strong><span id="trainCombo" class="muted small"></span></div>
+      </div>
+      <div class="meter" id="setMeter"><div></div></div>
+      <div id="boardWrap"><div id="board"></div><div id="promotion" class="hidden" role="group" aria-label="Choose a promotion piece"></div></div>
+      <div id="result" class="result" role="status" aria-live="polite"></div>
+      <div class="train-actions">
+        <button id="hintBtn" class="secondary">Hint</button>
+        <button id="solutionBtn" class="secondary">Solution</button>
+        <button id="nextBtn" class="primary hidden">Next</button>
+      </div>
+    </section>
+
+    <section id="gamesView" class="view hidden"></section>
+    <section id="progressView" class="view hidden"></section>
+    <section id="settingsView" class="view hidden"></section>
+  </main>
+
+  <nav class="tabs" aria-label="Main">
+    <button data-view="home">Train</button><button data-view="games">My games</button>
+    <button data-view="progress">Progress</button><button data-view="settings">Settings</button>
+  </nav>
+
+  <dialog id="accountDialog" aria-labelledby="authTitle">
+    <div class="row"><h2 id="authTitle">Sign in</h2><button id="closeAccount" class="quiet">Close</button></div>
+    <div id="signedOut">
+      <div id="authTabs" class="segmented"><button type="button" data-mode="signin">Sign in</button><button type="button" data-mode="signup">Create account</button></div>
+      <form id="authForm">
+        <label id="nameField">Name<input id="accountName" autocomplete="name" maxlength="100" /></label>
+        <label id="emailField">Email<input id="accountEmailInput" type="email" autocomplete="email" /></label>
+        <label id="passwordField">Password<input id="accountPassword" type="password" maxlength="128" /></label>
+        <p id="authMessage" role="status"></p>
+        <button id="authSubmit" class="primary" type="submit">Sign in</button>
+      </form>
+      <button id="forgotPassword" class="quiet" type="button">Forgot password?</button>
+      <button id="backToSignIn" class="quiet" type="button">Back to sign in</button>
+    </div>
+    <div id="signedIn">
+      <p id="accountEmail"></p>
+      <button id="importGuest" class="secondary">Add this browser's earlier progress</button>
+      <button id="signOut" class="secondary">Sign out</button><p id="accountMessage" role="status"></p>
+    </div>
+  </dialog>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
